@@ -1,0 +1,18 @@
+{
+  "name": "Aiseng - מעקב תזונה",
+  "short_name": "Aiseng",
+  "description": "מעקב מנות יומי, היסטוריה ומשקל לאורח חיים בריא",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "he",
+  "background_color": "#f4f7ef",
+  "theme_color": "#3fa66b",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
