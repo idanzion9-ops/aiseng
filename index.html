@@ -637,17 +637,34 @@ async function callAI(prompt,img){
     return j.content.map(c=>c.text||'').join('');
   }
   const parts=[{text:prompt}];if(img)parts.push({inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}});
-  const model=S.ai.model||'gemini-flash-latest';
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'content-type':'application/json'},
-    body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.2,responseMimeType:'application/json'}})});
-  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
-  return(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+  const chain=[...new Set([S.ai.model,'gemini-flash-latest','gemini-3.5-flash','gemini-flash-lite-latest','gemini-3.1-flash-lite','gemini-2.5-flash'].filter(Boolean))];
+  let lastErr;
+  for(const model of chain){
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'content-type':'application/json'},
+          body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0.2,responseMimeType:'application/json'}})});
+        const j=await r.json();
+        if(r.ok){const t=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');if(t){callAI.used=model;return t}lastErr=new Error('תשובה ריקה');break}
+        lastErr=new Error(j.error?.message||r.status);
+        if(r.status===400&&/API key/i.test(lastErr.message))throw new Error('מפתח ה-API לא תקין');
+        if(r.status===403)throw new Error('אין הרשאה למפתח הזה ('+lastErr.message+')');
+        if(r.status===404)break;                 // model not available → next model
+        if(r.status===429||r.status>=500){await sleep(1200*(attempt+1));continue} // busy → retry, then next model
+        break;
+      }catch(e){if(/מפתח|הרשאה/.test(e.message))throw e;lastErr=e;await sleep(800)}
+    }
+    setBusy(`המודל ${model} עמוס, מנסה מודל אחר...`);
+  }
+  throw new Error('כל המודלים עמוסים כרגע, נסה שוב בעוד דקה. ('+(lastErr?.message||'')+')');
 }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function setBusy(t){const el=$('#busyMsg');if(el)el.textContent=t}
 function parseAI(txt){const m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error('תשובה לא תקינה');return JSON.parse(m[0])}
 let lastAI=null;
 async function runAI(img,desc,prev){
   if(!S.ai.key){aiSetupNeeded();return}
-  openSheet(`<h3>מנתח${img?' את התמונה':''}... 🔍</h3>${img?`<img class="thumb" src="${img}">`:''}<div class="spinner"></div><div class="muted" style="text-align:center">מזהה מאכלים, כמויות וקלוריות</div>`);
+  openSheet(`<h3>מנתח${img?' את התמונה':''}... 🔍</h3>${img?`<img class="thumb" src="${img}">`:''}<div class="spinner"></div><div class="muted" id="busyMsg" style="text-align:center">מזהה מאכלים, כמויות וקלוריות</div>`);
   try{
     const res=parseAI(await callAI(aiPrompt(desc,prev),img));
     lastAI={img,res};
@@ -665,8 +682,8 @@ function reAnalyze(){const fix=$('#fix').value.trim();if(!fix){toast('כתוב �
 async function testAI(){
   S.ai.key=$('#aiKey').value.trim();S.ai.model=$('#aiModel').value.trim();save();
   if(!S.ai.key){toast('נא להדביק מפתח');return}
-  toast('בודק...');
-  try{await callAI('Reply with the JSON {"ok":true}',null);toast('החיבור תקין ✓')}catch(e){toast('שגיאה: '+(e.message||e))}
+  openSheet('<h3>בודק חיבור...</h3><div class="spinner"></div><div class="muted" id="busyMsg" style="text-align:center"></div>');
+  try{await callAI('Reply with the JSON {"ok":true}',null);openSheet(`<h3>החיבור תקין ✓</h3><div class="note">המפתח עובד. מודל פעיל: <span dir="ltr">${esc(callAI.used||S.ai.model||'claude-sonnet-5-5')}</span></div><button class="btn block" onclick="closeSheet()">סגור</button>`)}catch(e){openSheet(`<h3>החיבור נכשל</h3><div class="note">${esc(e.message||e)}</div><button class="btn block" onclick="closeSheet()">סגור</button>`)}
 }
 
 /* ================= BARCODE ================= */
