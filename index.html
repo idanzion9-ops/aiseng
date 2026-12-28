@@ -69,6 +69,7 @@ main{padding:0 16px;margin-top:-44px;position:relative;z-index:2}
 nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:30}
 nav button{flex:1;background:none;border:0;padding:6px;border-radius:14px;color:var(--muted);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button .ic{font-size:22px}
+nav button{white-space:nowrap}
 nav button.active{color:var(--green-d);background:var(--mint);font-weight:600}
 .screen{display:none}.screen.active{display:block}
 /* calendar */
@@ -294,15 +295,6 @@ details.box summary{font-weight:600;cursor:pointer}
     </div>
 
     <div class="card">
-      <h2>המאכלים שלי <small>מופיעים ראשונים בחיפוש</small></h2>
-      <div class="muted" style="margin-bottom:6px">כדאי לכתוב בשם את הכמות, לדוגמה: ״אורז מבושל – כוס (160 ג׳)״</div>
-      <div class="foodrow muted" style="font-size:11px;border:0;padding-bottom:0"><span>סוג</span><span class="srv-only">מנות</span><span>קל׳</span><span></span></div>
-      <div id="foodList"></div>
-      <button class="btn ghost block" style="margin-top:10px" onclick="addFood()">+ הוספת מאכל</button>
-      <div class="muted" style="margin-top:8px">בנוסף יש מאגר מובנה של <b id="dbCount"></b> מאכלים עם ערכים תזונתיים, וחיפוש ברקוד במאגר Open Food Facts.</div>
-    </div>
-
-    <div class="card">
       <h2>📷 זיהוי מזון מתמונה (AI)</h2>
       <div class="muted">כדי לזהות אוכל מתמונה, האפליקציה צריכה מפתח API אישי. המפתח נשמר רק במכשיר שלך.</div>
       <div class="seg" style="margin-top:12px" id="aiSeg"><button data-p="gemini">Gemini (חינמי)</button><button data-p="claude">Claude</button></div>
@@ -325,6 +317,21 @@ details.box summary{font-weight:600;cursor:pointer}
       <div class="muted" style="margin-top:8px">הנתונים נשמרים במכשיר בלבד. מומלץ לייצא גיבוי מדי פעם.</div>
     </div>
     <div class="muted" style="text-align:center;padding:6px 0 20px">Aiseng · אורח חיים בריא 🌱</div>
+  </main>
+</section>
+
+<!-- ============ MY FOODS ============ -->
+<section class="screen" id="s-foods">
+  <div class="hero"><div class="brand"><div class="logo">🌿</div>Aiseng</div><h1 class="page-title">המאכלים שלי</h1><div class="sub">המאכלים הקבועים שלך, עם כמות וקלוריות</div></div>
+  <main>
+    <div class="card">
+      <h2>⭐ הרשימה שלי <small>מופיעה ראשונה בחיפוש</small></h2>
+      <div class="muted" style="margin-bottom:6px">כדאי לכתוב בשם את הכמות, לדוגמה: ״אורז מבושל – כוס (160 ג׳)״</div>
+      <div class="foodrow muted" style="font-size:11px;border:0;padding-bottom:0"><span>סוג</span><span class="srv-only">מנות</span><span>קל׳</span><span></span></div>
+      <div id="foodList"></div>
+      <button class="btn ghost block" style="margin-top:10px" onclick="addFood()">+ הוספת מאכל</button>
+      <div class="muted" style="margin-top:8px">בנוסף יש מאגר מובנה של <b id="dbCount"></b> מאכלים עם ערכים תזונתיים, וחיפוש ברקוד במאגר Open Food Facts.</div>
+    </div>
   </main>
 </section>
 
@@ -362,6 +369,7 @@ details.box summary{font-weight:600;cursor:pointer}
 <nav>
   <button data-s="s-today" class="active"><span class="ic">🥗</span>היום</button>
   <button data-s="s-weight"><span class="ic">⚖️</span>שקילה</button>
+  <button data-s="s-foods"><span class="ic">⭐</span>המאכלים שלי</button>
   <button data-s="s-set"><span class="ic">⚙️</span>הגדרות</button>
 </nav>
 
@@ -943,7 +951,6 @@ function renderSettings(){
   const p=S.profile;$('#pSex').value=p.sex||'m';$('#pAge').value=p.age||'';$('#pHeight').value=p.height||'';$('#pWeight').value=p.weight||'';$('#pWeight').placeholder=lastW()?lastW()+' (שקילה אחרונה)':'';
   $('#pNurse').value=p.nurse||'';$('#nurseRow').style.display=p.sex==='f'?'':'none';
   $('#pAct').value=p.act||'1.375';$('#pGoal').value=p.goal||'-550';renderCalc();renderSmart();
-  $('#dbCount').textContent=DB.length;
   $('#catList').innerHTML=S.cats.map(c=>`<div class="catrow">
     <div class="row"><input class="inp sm" style="width:52px;text-align:center" value="${esc(c.emoji)}" onchange="setCat('${c.id}','emoji',this.value)">
       <input class="inp sm" style="flex:1" value="${esc(c.name)}" onchange="setCat('${c.id}','name',this.value)">
@@ -955,12 +962,6 @@ function renderSettings(){
       <div class="span2"><label>מנה אחת =</label><div class="row" style="gap:4px"><input class="inp" type="number" step="0.25" min="0" inputmode="decimal" value="${c.unitAmt}" onchange="setCat('${c.id}','unitAmt',+this.value)" style="width:50%">
         <select class="inp" style="width:50%" onchange="setCat('${c.id}','unit',this.value)">${[...new Set([...UNITS,c.unit])].map(u=>`<option ${u===c.unit?'selected':''}>${esc(u)}</option>`).join('')}</select></div></div>
     </div></div>`).join('');
-  $('#foodList').innerHTML=S.foods.map(f=>`<div class="foodrow">
-    <input class="inp fn" value="${esc(f.name)}" onchange="setFood('${f.id}','name',this.value)">
-    <select class="inp" onchange="setFood('${f.id}','catId',this.value)">${catOpts(f.catId)}</select>
-    <input class="inp srv-only" type="number" step="0.25" min="0" inputmode="decimal" value="${f.servings}" onchange="setFood('${f.id}','servings',+this.value)">
-    <input class="inp" type="number" step="5" min="0" inputmode="numeric" value="${f.kcal}" onchange="setFood('${f.id}','kcal',+this.value)">
-    <button class="icon-btn" onclick="delFood('${f.id}')">✕</button></div>`).join('')||'<div class="empty-state">הרשימה ריקה</div>';
   document.querySelectorAll('#aiSeg button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.ai.provider));
   $('#aiHelp').innerHTML=AI_HELP[S.ai.provider];
   $('#aiKey').value=S.ai.key||'';$('#aiModel').value=S.ai.model||'';
@@ -974,9 +975,18 @@ function setCat(id,k,v){const c=cat(id);c[k]=v;
 function addCat(){const id=uid();S.cats.push({id,name:'סוג חדש',emoji:'🍽️',color:'#8e7dbe',target:1,unitAmt:1,unit:'יחידות',kcalServ:100});save();renderSettings()}
 function delCat(id){if(!confirm('למחוק את הסוג? מאכלים מסוג זה יימחקו מהרשימה.'))return;S.cats=S.cats.filter(c=>c.id!==id);S.foods=S.foods.filter(f=>f.catId!==id);save();renderSettings()}
 function setFood(id,k,v){const f=S.foods.find(x=>x.id===id);f[k]=v;save()}
-function addFood(){S.foods.push({id:uid(),name:'מאכל חדש – כמות (גרם)',catId:S.cats[0]?.id,servings:1,kcal:S.cats[0]?.kcalServ||100,daily:false});save();renderSettings();
+function renderFoods(){
+  $('#dbCount').textContent=DB.length;
+  $('#foodList').innerHTML=S.foods.map(f=>`<div class="foodrow">
+    <input class="inp fn" value="${esc(f.name)}" onchange="setFood('${f.id}','name',this.value)">
+    <select class="inp" onchange="setFood('${f.id}','catId',this.value)">${catOpts(f.catId)}</select>
+    <input class="inp srv-only" type="number" step="0.25" min="0" inputmode="decimal" value="${f.servings}" onchange="setFood('${f.id}','servings',+this.value)">
+    <input class="inp" type="number" step="5" min="0" inputmode="numeric" value="${f.kcal}" onchange="setFood('${f.id}','kcal',+this.value)">
+    <button class="icon-btn" onclick="delFood('${f.id}')">✕</button></div>`).join('')||'<div class="empty-state">הרשימה ריקה</div>';
+}
+function addFood(){S.foods.push({id:uid(),name:'מאכל חדש – כמות (גרם)',catId:S.cats[0]?.id,servings:1,kcal:S.cats[0]?.kcalServ||100,daily:false});save();renderFoods();
   const ins=document.querySelectorAll('#foodList .fn');const l=ins[ins.length-1];l&&(l.focus(),l.select())}
-function delFood(id){S.foods=S.foods.filter(f=>f.id!==id);save();renderSettings()}
+function delFood(id){S.foods=S.foods.filter(f=>f.id!==id);save();renderFoods()}
 
 /* ================= WEIGHT ================= */
 function addWeight(){const date=$('#wDate').value,kg=parseFloat($('#wKg').value);
@@ -1085,9 +1095,9 @@ function resetAll(){if(confirm('למחוק את כל הנתונים ולהתחי
 /* ================= NAV ================= */
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.s===id));
-  window.scrollTo(0,0);if(id==='s-today')renderToday();if(id==='s-cal')renderCal();if(id==='s-set')renderSettings();if(id==='s-weight')renderWeight()}
+  window.scrollTo(0,0);if(id==='s-today')renderToday();if(id==='s-cal')renderCal();if(id==='s-set')renderSettings();if(id==='s-weight')renderWeight();if(id==='s-foods')renderFoods()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.s==='s-today')viewKey=todayKey();show(b.dataset.s)});
-function renderAll(){renderToday();renderCal();renderSettings();if($('#s-weight').classList.contains('active'))renderWeight()}
+function renderAll(){renderToday();renderCal();renderSettings();renderFoods();if($('#s-weight').classList.contains('active'))renderWeight()}
 window.addEventListener('resize',()=>{if($('#s-weight').classList.contains('active'))renderWeight()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#s-today').classList.contains('active'))renderToday()});
 applyMode();save();renderAll();
